@@ -3,6 +3,7 @@
 Usage:
     python -m scripts.run_base --limit 5      # quick test
     python -m scripts.run_base                # all test questions
+    python -m scripts.run_base --split tune --limit 200 --debate-only --out tune_debates
 Re-running continues where it stopped (finished questions are skipped).
 """
 import argparse
@@ -37,10 +38,16 @@ def build_retriever(rows):
     return documents, model, collection, build_bm25_index(documents), load_reranker()
 
 
-def run_one(row, evidence, llm, cfg):
+#def run_one(row, evidence, llm, cfg):
+#    q, gold = row["question"], row["final_decision"]
+#    no_ev = _run_baseline_no_retrieval(q, evidence, gold, llm).predicted_answer
+#    rag = _run_baseline_rag(q, evidence, gold, llm).predicted_answer
+def run_one(row, evidence, llm, cfg, debate_only=False):
     q, gold = row["question"], row["final_decision"]
-    no_ev = _run_baseline_no_retrieval(q, evidence, gold, llm).predicted_answer
-    rag = _run_baseline_rag(q, evidence, gold, llm).predicted_answer
+    no_ev = rag = None
+    if not debate_only:
+        no_ev = _run_baseline_no_retrieval(q, evidence, gold, llm).predicted_answer
+        rag = _run_baseline_rag(q, evidence, gold, llm).predicted_answer
     t = run_debate(question=q, evidence=evidence, max_rounds=cfg["max_rounds"])
     vote = _majority_vote(
         t.doctor_a_final_position, t.doctor_b_final_position,
@@ -62,6 +69,8 @@ def summarize(path):
     recs = [json.loads(line) for line in path.open()]
     print(f"\nResults on {len(recs)} questions:")
     for key in ("no_evidence", "rag", "debate_vote"):
+        if recs[0].get(key) is None:
+            continue
         acc = sum(r[key] == r["gold"] for r in recs) / len(recs)
         print(f"  {key:12s} accuracy = {acc:.1%}")
 
@@ -70,6 +79,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--out", default="base_run")
+    parser.add_argument("--split", choices=["test", "tune"], default="test")
+    parser.add_argument("--debate-only", action="store_true")
     args = parser.parse_args()
 
     cfg = load_config()
@@ -78,7 +89,9 @@ def main():
 
     out = ROOT / "results" / f"{args.out}.jsonl"
     done = {json.loads(line)["id"] for line in out.open()} if out.exists() else set()
-    rows = list(test)[: args.limit] if args.limit else list(test)
+    #rows = list(test)[: args.limit] if args.limit else list(test)
+    source = list(test) if args.split == "test" else list(tune)
+    rows = source[: args.limit] if args.limit else source
     rows = [r for r in rows if str(r["pubid"]) not in done]
     print(f"{len(done)} already done, {len(rows)} to run")
 
@@ -93,7 +106,7 @@ def main():
     llm = create_llm(model=cfg["model"], temperature=cfg["temperature"])
     reset_token_usage()
     with ThreadPoolExecutor(max_workers=cfg["workers"]) as pool, out.open("a") as f:
-        futures = [pool.submit(run_one, r, evidence[str(r["pubid"])], llm, cfg) for r in rows]
+        futures = [pool.submit(run_one, r, evidence[str(r["pubid"])], llm, cfg, args.debate_only) for r in rows]
         for fut in tqdm(as_completed(futures), total=len(futures), desc="questions"):
             try:
                 rec = fut.result()

@@ -1,0 +1,19 @@
+{
+  "best_prompt": "decisive_v1",
+  "judge": {
+    "accuracy": 0.7367,
+    "macro_f1": 0.5365,
+    "mean_reward": 0.7207,
+    "false_maybe_rate": 0.0533
+  },
+  "vs_rag": {
+    "judge_only_right": 27,
+    "rag_only_right": 15,
+    "mcnemar_p": 0.0884
+  },
+  "vs_debate_vote": {
+    "judge_only_right": 2,
+    "debate_vote_only_right": 1,
+    "mcnemar_p": 1.0
+  }
+}
