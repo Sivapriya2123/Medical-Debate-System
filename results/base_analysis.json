@@ -1,0 +1,88 @@
+{
+  "no_evidence": {
+    "accuracy": 0.2767,
+    "macro_f1": 0.2282,
+    "answers": {
+      "maybe": 191,
+      "yes": 101,
+      "no": 8
+    }
+  },
+  "rag": {
+    "accuracy": 0.6967,
+    "macro_f1": 0.5546,
+    "answers": {
+      "yes": 190,
+      "maybe": 53,
+      "no": 57
+    }
+  },
+  "debate_vote": {
+    "accuracy": 0.7333,
+    "macro_f1": 0.5459,
+    "answers": {
+      "yes": 206,
+      "no": 73,
+      "maybe": 21
+    }
+  },
+  "debate_vs_rag_mcnemar_p": 0.1081,
+  "doctor_a_accuracy": 0.5167,
+  "doctor_b_accuracy": 0.7333,
+  "round1_vote_acc": 0.73,
+  "round2_vote_acc": 0.7333,
+  "position_changed": {
+    "doctor_a": 0.0067,
+    "doctor_b": 0.0067
+  },
+  "early_exit": {
+    "0.7": {
+      "accuracy": 0.7333,
+      "exited": 160,
+      "doctor_calls_saved": 0.2667
+    },
+    "0.8": {
+      "accuracy": 0.7333,
+      "exited": 145,
+      "doctor_calls_saved": 0.2417
+    },
+    "0.9": {
+      "accuracy": 0.7333,
+      "exited": 0,
+      "doctor_calls_saved": 0.0
+    }
+  },
+  "calibration": [
+    {
+      "bin": "0.0-0.6",
+      "n": 4,
+      "avg_conf": 0.5,
+      "accuracy": 0.0
+    },
+    {
+      "bin": "0.6-0.7",
+      "n": 144,
+      "avg_conf": 0.648,
+      "accuracy": 0.132
+    },
+    {
+      "bin": "0.7-0.8",
+      "n": 240,
+      "avg_conf": 0.717,
+      "accuracy": 0.263
+    },
+    {
+      "bin": "0.8-0.9",
+      "n": 468,
+      "avg_conf": 0.84,
+      "accuracy": 0.799
+    },
+    {
+      "bin": "0.9-1.0",
+      "n": 344,
+      "avg_conf": 0.901,
+      "accuracy": 0.849
+    }
+  ],
+  "ece": 0.1854
+}

@@ -1,6 +1,8 @@
 from langchain_openai import ChatOpenAI
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from typing import Dict, List
+import threading
+_token_lock = threading.Lock()
 
 from src.debate.prompts import (
     DOCTOR_A_SYSTEM,
@@ -37,14 +39,15 @@ def get_token_usage() -> Dict[str, int]:
 def _track_tokens(response) -> None:
     """Extract and accumulate token usage from an LLM response."""
     usage = getattr(response, "response_metadata", {}).get("token_usage", {})
-    if not usage:
-        usage = getattr(response, "usage_metadata", {}) or {}
-    _token_usage["prompt_tokens"] += usage.get("prompt_tokens", 0) or usage.get("input_tokens", 0)
-    _token_usage["completion_tokens"] += usage.get("completion_tokens", 0) or usage.get("output_tokens", 0)
-    _token_usage["total_tokens"] += usage.get("total_tokens", 0) or (
-        usage.get("input_tokens", 0) + usage.get("output_tokens", 0)
-    )
-    _token_usage["num_calls"] += 1
+    with _token_lock:
+        if not usage:
+            usage = getattr(response, "usage_metadata", {}) or {}
+        _token_usage["prompt_tokens"] += usage.get("prompt_tokens", 0) or usage.get("input_tokens", 0)
+        _token_usage["completion_tokens"] += usage.get("completion_tokens", 0) or usage.get("output_tokens", 0)
+        _token_usage["total_tokens"] += usage.get("total_tokens", 0) or (
+            usage.get("input_tokens", 0) + usage.get("output_tokens", 0)
+        )
+        _token_usage["num_calls"] += 1
 
 
 def create_llm(model: str = "openai/gpt-4o-mini", temperature: float = 0) -> ChatOpenAI:

@@ -4,7 +4,9 @@ n_rows: 1000
 tune_frac: 0.7
 top_k: 5
 seed: 42
-early_exit_confidence: 0.8    #otherwise null
+early_exit_confidence: null
+max_rounds: 2
+workers: 4
 trust_weights:
   agreement: 0.40
   similarity: 0.35
