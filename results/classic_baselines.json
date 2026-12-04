@@ -1,0 +1,10 @@
+{
+  "majority_class": {
+    "accuracy": 0.5533,
+    "macro_f1": 0.2375
+  },
+  "tfidf_logreg": {
+    "accuracy": 0.54,
+    "macro_f1": 0.3902
+  }
+}
