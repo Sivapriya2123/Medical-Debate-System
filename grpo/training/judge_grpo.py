@@ -54,7 +54,7 @@ def _get_llm():
         base_url = os.getenv("OPENAI_BASE_URL", "https://openrouter.ai/api/v1")
         _llm_instance = ChatOpenAI(
             model="openai/gpt-4o-mini",
-            temperature=0.7,
+            temperature=0,
             api_key=api_key,
             base_url=base_url,
         )

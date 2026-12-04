@@ -47,7 +47,7 @@ def _track_tokens(response) -> None:
     _token_usage["num_calls"] += 1
 
 
-def create_llm(model: str = "openai/gpt-4o-mini", temperature: float = 0.7) -> ChatOpenAI:
+def create_llm(model: str = "openai/gpt-4o-mini", temperature: float = 0) -> ChatOpenAI:
     """Create the shared LLM instance. Supports OpenRouter via OPENROUTER_API_KEY."""
     import os
     api_key = os.getenv("OPENROUTER_API_KEY", os.getenv("OPENAI_API_KEY", ""))
