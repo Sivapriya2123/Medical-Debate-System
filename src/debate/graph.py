@@ -1,5 +1,6 @@
 from langgraph.graph import StateGraph, END
 from typing import List, Dict, Any
+from src.utils.config import load_config
 
 from src.debate.models import DebateState, DebateTranscript, AgentMessage, EvidenceItem
 from src.debate.agents import (
@@ -65,12 +66,22 @@ def check_completion_node(state: DebateState) -> dict:
     return {"current_round": next_round, "is_complete": is_complete}
 
 
+def doctors_agree_confidently(state: DebateState, threshold: float) -> bool:
+    a = [m for m in state["messages"] if m["agent"] == "doctor_a"][-1]
+    b = [m for m in state["messages"] if m["agent"] == "doctor_b"][-1]
+    same_answer = a["position"] == b["position"] and a["position"] != "maybe"
+    confident = min(a["confidence"], b["confidence"]) >= threshold
+    return same_answer and confident
+
+
 def should_continue(state: DebateState) -> str:
-    """Routing function: continue debate or finalize."""
+    """Finish if max rounds reached, or early exit if both doctors confidently agree."""
     if state["is_complete"]:
         return "finalize"
+    threshold = load_config().get("early_exit_confidence")
+    if threshold is not None and doctors_agree_confidently(state, threshold):
+        return "finalize"
     return "doctor_a"
-
 
 def finalize_node(state: DebateState) -> dict:
     """Build the final DebateTranscript stored in metadata."""
@@ -86,7 +97,8 @@ def finalize_node(state: DebateState) -> dict:
         question=state["question"],
         evidence=[EvidenceItem(**e) if isinstance(e, dict) else e for e in state["evidence"]],
         messages=[AgentMessage(**m) if isinstance(m, dict) else m for m in messages],
-        num_rounds=state["max_rounds"],
+        #num_rounds=state["max_rounds"],
+        num_rounds=state["current_round"] - 1,
         doctor_a_final_position=a_final["position"],
         doctor_b_final_position=b_final["position"],
         doctor_a_final_confidence=a_final["confidence"],
