@@ -61,3 +61,5 @@ chainlit.md
 # Frontend build artifacts
 ui/frontend/node_modules/
 ui/frontend/dist/
+scripts/run_poison*.py
+results/poison*.jsonl
