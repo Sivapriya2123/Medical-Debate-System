@@ -1,3 +1,50 @@
+# Trust-Aware Multi-Agent Medical Debate (v2)
+
+> v2 is a solo rebuild and extension of a CS 6180 team project
+> (with Mohammed Ahnaf Tajwar and Sri Ram Sathiya Narayanan).
+> v2 changes and experiments by Sivapriya Sugumaran.
+
+## What changed in v2
+- Temperature set to 0 for repeatable results; all settings in `config.yaml`
+- 1,000 PubMedQA labeled questions with a fixed, stratified 70/30 split (`results/splits.json`)
+- Honest baselines: majority class and TF-IDF + logistic regression
+- Parallel runner with resume and token logging (about $0.002 per question)
+- Optional early exit when both doctors confidently agree in round 1
+- Judge prompt search tuned on practice debates, tested once on held-out questions
+- Accuracy, macro-F1 and McNemar significance tests for every comparison
+
+## Results (300 held-out test questions)
+
+| System | Accuracy | Macro-F1 |
+|---|---|---|
+| Always "yes" | 55.3% | 0.24 |
+| TF-IDF + logistic regression | 54.0% | 0.39 |
+| LLM, no evidence | 27.7% | 0.23 |
+| LLM + hybrid RAG | 69.7% | 0.56 |
+| 2-doctor debate (majority vote) | 73.3% | 0.55 |
+| Debate + tuned judge (decisive_v1) | 73.7% | 0.54 |
+| One doctor, asked once | 73.0% | |
+| One doctor, 3 samples + vote | 74.0% | |
+
+## Key findings
+1. **Evidence matters most:** RAG adds 42 points over no evidence. Without evidence, the model answered "maybe" 191/300 times.
+2. **Debate's gain over RAG is not significant** (+3.6 points, McNemar p = 0.108).
+3. **Debate equals the stronger doctor alone** (73.3%). One doctor asked 3 times scored the same (p = 0.688) at a quarter of the cost.
+4. **Round 2 rarely matters:** only 0.7% of answers changed. Early exit at confidence 0.7 cut doctor calls by 27% with no accuracy loss.
+5. **The tuned judge replicated v1:** decisive_v1 won the prompt search again, but tied simple majority vote on test.
+6. **Calibration:** confidence of 0.8 or higher is right 80 to 85% of the time; below 0.8, only 13 to 26%.
+
+## Reproduce
+```bash
+python -m scripts.run_classic_baselines
+python -m scripts.run_base
+python -m scripts.analyze_base
+python -m scripts.run_base --split tune --limit 200 --debate-only --out tune_debates
+python -m scripts.run_judge_search --stage score
+python -m scripts.run_judge_search --stage test
+python -m scripts.run_self_consistency
+```
+
 # Trust-Aware Multi-Agent Medical Debate with Reward-Guided Optimization
 
 A multi-agent debate system for biomedical question answering on [PubMedQA](https://pubmedqa.github.io/). Two LLM-based doctor agents debate over retrieved PubMed evidence, and a judge agent uses trust signals to make final decisions. We apply reward-guided prompt optimization (inspired by GRPO) to reduce the judge's tendency to over-predict "maybe" and improve overall accuracy.
